@@ -10,11 +10,12 @@ import 'package:flutter_test/flutter_test.dart';
 
 class _FakeFilePicker extends FilePicker {
   final String? filePath;
+  final Uint8List? contents;
   final String? savePath;
   int saveInvocations = 0;
   Uint8List? savedBytes;
 
-  _FakeFilePicker({this.filePath, this.savePath});
+  _FakeFilePicker({this.filePath, this.savePath, this.contents});
 
   @override
   Future<FilePickerResult?> pickFiles({
@@ -31,6 +32,11 @@ class _FakeFilePicker extends FilePicker {
     bool lockParentWindow = false,
     bool readSequential = false,
   }) async {
+    if (contents != null) {
+      return FilePickerResult([
+        PlatformFile(name: 'next.md', bytes: contents, size: contents!.length),
+      ]);
+    }
     if (filePath == null) {
       return null;
     }
@@ -128,6 +134,29 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.textContaining('Hallo Welt'), findsOneWidget);
+  });
+
+  testWidgets('Open protects dirty text until discard is confirmed', (tester) async {
+    FilePicker.platform = _FakeFilePicker(
+      contents: Uint8List.fromList('# Next'.codeUnits),
+    );
+    await tester.pumpWidget(_buildTestApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Editor'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), '# Entwurf');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.folder_open).first);
+    await tester.pumpAndSettle();
+    expect(find.text('Ungespeicherte Änderungen verwerfen?'), findsOneWidget);
+    await tester.tap(find.text('Abbrechen'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, '# Entwurf');
+    await tester.tap(find.byIcon(Icons.folder_open).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Verwerfen'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, '# Next');
   });
 
   testWidgets('Editor speichert neuen Markdown-Text über Save-Dialog', (

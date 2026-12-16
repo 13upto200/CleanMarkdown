@@ -261,6 +261,12 @@ class _HomeScreenState extends State<HomeScreen>
         return;
       }
 
+      // Only ask after a successful read. Cancellation or an invalid file
+      // must never disturb the editor, its undo history or the current tab.
+      if (_hasUnsavedChanges) {
+        setState(() => _isBusy = false);
+        if (!await _confirmDiscard(ctx) || !mounted) return;
+      }
       final text = decoded.text!;
       var loadedContent = text;
       var fileName = MarkdownCleaner.sanitizeFileName(
@@ -502,7 +508,7 @@ class _HomeScreenState extends State<HomeScreen>
     return sanitized.isNotEmpty ? sanitized : null;
   }
 
-  Future<void> _newFile(BuildContext ctx) async {
+  Future<bool> _confirmDiscard(BuildContext ctx) async {
     if (_hasUnsavedChanges) {
       final l10n = AppLocalizations.of(ctx);
       final confirmed = await showDialog<bool>(
@@ -522,8 +528,13 @@ class _HomeScreenState extends State<HomeScreen>
               ],
             ),
       );
-      if (!mounted || confirmed != true) return;
+      return mounted && confirmed == true;
     }
+    return true;
+  }
+
+  Future<void> _newFile(BuildContext ctx) async {
+    if (!await _confirmDiscard(ctx) || !mounted) return;
     _undoStack.clear();
     _redoStack.clear();
     _lastSavedContent = '';

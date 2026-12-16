@@ -5,6 +5,8 @@ Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ## [Unreleased]
 
+- Flutter: Beim Öffnen einer Datei oder Sitzung bleiben ungespeicherte Änderungen bis zur ausdrücklichen Bestätigung erhalten.
+
 ### Link-Härtung 2026-11-15
 - Sicherheit: UNC-/SMB-Netzwerkziele (`file://server/...`, `\\server\...`, `//server/...`) werden auch bei Dateien auf der Positivliste und bei Bildlinks (`ImagePreviewDialog`) erst nach Rückfrage geöffnet; `ImagePreviewDialog._load_pixmap` verweigert den Netzzugriff und liefert ein leeres `QPixmap`.
 - Sicherheit: Netzwerkziele mit Doppelpunkt (`\\server\share\bild:stream.png`, `\\server:80\...`, `//./UNC/...`), `file://localhost/<share>/...` (nur Laufwerkspfade bleiben lokal) sowie führende Leerzeichen in `QUrl`-/Relativpfaden werden erkannt; zudem wird nach Symlink-Auflösung im Dokumentordner auch die Ziel-Endung gegen `SAFE_LOCAL_LINK_SUFFIXES` geprüft.
