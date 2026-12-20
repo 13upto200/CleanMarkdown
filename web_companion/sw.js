@@ -3,10 +3,11 @@
  * Zero-Egress Offline Cache Strategy
  */
 
-const CACHE_NAME = 'cleanmarkdown-pwa-v1.0.2';
+const CACHE_PREFIX = 'cleanmarkdown-pwa-';
+const CACHE_NAME = 'cleanmarkdown-pwa-v1.0.3';
 // Inhalts-Hash aller ASSETS_TO_CACHE-Dateien inkl. Manifest und Icons (web_companion/tests/sw_asset_hash.test.mjs prueft ihn):
 // aendert sich eine davon, CACHE_NAME erhoehen, sonst behalten installierte PWAs den alten Code.
-const ASSET_HASH = '1ee5420940cd'; // eslint-disable-line no-unused-vars
+const ASSET_HASH = 'c8becec0b830'; // eslint-disable-line no-unused-vars
 
 const ASSETS_TO_CACHE = [
   './',
@@ -39,9 +40,10 @@ self.addEventListener('activate', (event) => {
     caches.keys().then((cacheNames) => {
       return Promise.all(
         cacheNames.map((cache) => {
-          if (cache !== CACHE_NAME) {
+          if (cache.startsWith(CACHE_PREFIX) && cache !== CACHE_NAME) {
             return caches.delete(cache);
           }
+          return undefined;
         })
       );
     }).then(() => self.clients.claim())

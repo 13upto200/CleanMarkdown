@@ -71,6 +71,7 @@ def supervise(child, directory: Path, *, startup_seconds=STARTUP_SECONDS,
     acknowledged = False
     shutdown_deadline = None
     finished_code = 0
+    finished_parsed = False
     while True:
         code = child.poll()
         if code is not None:
@@ -88,9 +89,23 @@ def supervise(child, directory: Path, *, startup_seconds=STARTUP_SECONDS,
                 return 124, "startup_timeout"
         if (directory / "finished").exists():
             if shutdown_deadline is None:
-                finished_code = int((directory / "finished").read_text(encoding="utf-8"))
                 shutdown_deadline = clock() + shutdown_seconds
-            elif clock() >= shutdown_deadline:
+            if not finished_parsed:
+                try:
+                    raw_finished = (directory / "finished").read_text(encoding="utf-8").strip()
+                except OSError:
+                    raw_finished = None
+                except ValueError:
+                    finished_code = 0
+                    finished_parsed = True
+                    raw_finished = None
+                if raw_finished is not None:
+                    try:
+                        finished_code = int(raw_finished)
+                    except ValueError:
+                        finished_code = 0
+                    finished_parsed = True
+            if clock() >= shutdown_deadline:
                 # Save/discard was confirmed and the window was disabled.
                 # A stalled native close/event loop or destructor may be stopped.
                 child.kill()
