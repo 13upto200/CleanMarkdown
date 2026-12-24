@@ -34,7 +34,7 @@
 | **INV-LOCAL-07** | Multi-Host Sync Protection | `.gitignore` guards against multi-host conflict files and lock leaks. | Repository hygiene tests in `test_metadata.py`. | **VERIFIED** |
 | **INV-LOCAL-08** | PEP 621 Standardisation | `pyproject.toml` fully compliant with modern standard metadata. | Metadata verification tests in `test_metadata.py`. | **VERIFIED** |
 | **INV-LOCAL-09** | Version Parity & Immutability | Version `1.0.5` immutable and synchronized per T-20260920-167562623. | Cross-manifest parity tests in `test_metadata.py`. | **VERIFIED** |
-| **INV-SLA-10** | Security Response SLA | 48h acknowledgment SLA and 5-day initial triage commitment. | Documented in `SECURITY.md` and contract tests. | **VERIFIED** |
+| **INV-SLA-10** | Security Response SLA | 48h acknowledgment SLA and 5-day initial triage goal. | Documented in `SECURITY.md` and contract tests. | **VERIFIED** |
 
 ---
 
@@ -72,4 +72,4 @@
 ## 4. Statutory Disclaimer & Security SLA
 
 - **Statutory Disclaimer (§ 521 BGB Gefälligkeitsrecht):** CleanMarkdown is provided free of charge as open-source software under the MIT License. In accordance with § 521 BGB, liability is limited to intent and gross negligence.
-- **Security Response Target:** Critical vulnerabilities reported to `security@ellmos.ai`, `security@open-bricks.org`, or `support@lukasgeiger.com` are acknowledged within 48 hours, with triage completed within 5 business days.
+- **Security Response Target:** Critical vulnerabilities reported to `kontakt@lukas-geiger-ai.de` are acknowledged within 48 hours, with triage completed within 5 business days.

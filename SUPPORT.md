@@ -11,7 +11,7 @@
 ### Kontakt
 
 - **GitHub Issues:** [github.com/doc-bricks/CleanMarkdown/issues](https://github.com/doc-bricks/CleanMarkdown/issues)
-- **E-Mail:** lukasgeiger@googlemail.com
+- **E-Mail:** kontakt@lukas-geiger-ai.de
 
 ### Häufige Fragen (FAQ)
 
@@ -52,7 +52,7 @@ Die optionale Scroll-Sync gleicht die Scroll-Position zwischen Lese- und Editor-
 ### Contact
 
 - **GitHub Issues:** [github.com/doc-bricks/CleanMarkdown/issues](https://github.com/doc-bricks/CleanMarkdown/issues)
-- **Email:** lukasgeiger@googlemail.com
+- **Email:** kontakt@lukas-geiger-ai.de
 
 ### Frequently Asked Questions (FAQ)
 

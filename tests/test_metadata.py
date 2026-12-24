@@ -54,9 +54,9 @@ def test_security_policy_bilingual_and_contacts():
     assert "## Deutsch" in content, "German section missing in SECURITY.md"
     assert "## English" in content, "English section missing in SECURITY.md"
     assert "Zero-Egress" in content or "zero-egress" in content.lower(), "Zero-Egress guarantee missing"
-    assert "security@ellmos.ai" in content, "Security email missing"
-    assert "security@open-bricks.org" in content, "Open-Bricks security email missing"
-    assert "support@lukasgeiger.com" in content, "Support email missing"
+    assert "kontakt@lukas-geiger-ai.de" in content, "Security email missing"
+    assert "kontakt@lukas-geiger-ai.de" in content, "Open-Bricks security email missing"
+    assert "kontakt@lukas-geiger-ai.de" in content, "Support email missing"
     assert "security/advisories" in content, "Security Advisories link missing"
 
 
@@ -177,7 +177,7 @@ def test_extended_gitignore_multi_host_and_lock_defense():
 
 def test_security_sla_and_umbrella_contact():
     sec = (PROJECT_ROOT / "SECURITY.md").read_text(encoding="utf-8")
-    assert "security@open-bricks.org" in sec, "SECURITY.md missing open-bricks security contact"
+    assert "kontakt@lukas-geiger-ai.de" in sec, "SECURITY.md missing open-bricks security contact"
     assert "5" in sec, "SECURITY.md missing 5-day triage SLA"
 
 

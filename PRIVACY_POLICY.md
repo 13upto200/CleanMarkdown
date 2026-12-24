@@ -26,7 +26,7 @@ CleanMarkdown nutzt zwei Open-Source-Bibliotheken (PySide6, Python-Markdown). Ke
 
 ### Kontakt
 
-Bei Fragen zum Datenschutz: lukasgeiger@googlemail.com
+Bei Fragen zum Datenschutz: kontakt@lukas-geiger-ai.de
 
 ---
 
@@ -50,4 +50,4 @@ CleanMarkdown uses two open-source libraries (PySide6, Python-Markdown). Neither
 
 ### Contact
 
-For privacy-related questions: lukasgeiger@googlemail.com
+For privacy-related questions: kontakt@lukas-geiger-ai.de

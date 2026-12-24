@@ -12,10 +12,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-teal.svg)](LICENSE)
 [![Python 3.10 - 3.13](https://img.shields.io/badge/Python-3.10--3.13-blue.svg)](https://python.org)
 [![Platform: Windows | macOS | Linux](https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey.svg)](https://github.com/doc-bricks/CleanMarkdown)
-[![Zero-Egress](https://img.shields.io/badge/Privacy-100%25%20Offline%20%7C%20Zero--Egress-success.svg)](SECURITY.md)
 [![Security: Local-First](https://img.shields.io/badge/Security-Local--First%20%7C%20Non--Elevation-blueviolet.svg)](SECURITY.md)
-[![Tests: 285 passed](https://img.shields.io/badge/Tests-285%20passed-brightgreen.svg)](tests)
-[![Verified: 2026-11-04](https://img.shields.io/badge/Verified-2026--11--04-blueviolet.svg)](CHANGELOG.md)
 [![Version: 1.0.5](https://img.shields.io/badge/Version-1.0.5-teal.svg)](CHANGELOG.md)
 [![LLM-Ready: llms.txt](https://img.shields.io/badge/LLM--Ready-llms.txt-orange.svg)](llms.txt)
 
@@ -238,7 +235,7 @@ CleanMarkdown está construido desde sus cimientos bajo estrictos principios de 
 - **100% Fuera de línea (Zero-Egress)**: Sin dependencias en la nube, sin llamadas a APIs remotas, sin analítica y sin rastreo.
 - **Límites locales de archivo**: Las operaciones sobre archivos se limitan estrictamente a las rutas elegidas por el usuario con protección contra escapes de directorio.
 - **Sin privilegios elevados (Non-Elevation)**: Se ejecuta completamente en modo usuario estándar sin requerir derechos de administrador.
-- **Política de seguridad y SLA**: Las pautas de notificación y compromisos de atención (SLA de respuesta de 48 horas para avisos de seguridad) están documentados en [`SECURITY.md`](SECURITY.md).
+- **Política de seguridad y SLA**: Las pautas de notificación y objetivos de atención (SLA de respuesta de 48 horas para avisos de seguridad) están documentados en [`SECURITY.md`](SECURITY.md).
 
 ---
 

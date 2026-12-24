@@ -227,10 +227,7 @@ def test_security_policy_bilingual_and_sla() -> None:
     assert "## English" in text
     assert "48 Stunden" in text
     assert "48 hours" in text
-    assert "security@doc-bricks.org" in text
-    assert "security@open-bricks.org" in text
-    assert "security@ellmos.ai" in text
-    assert "support@lukasgeiger.com" in text
+    assert "kontakt@lukas-geiger-ai.de" in text
     assert "https://github.com/doc-bricks/CleanMarkdown/security/advisories/new" in text
 
     # Verify pyproject.toml contains Security Advisories URL
