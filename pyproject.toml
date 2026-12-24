@@ -9,7 +9,7 @@ description = "Fast local Markdown viewer and editor with clean reading mode, ra
 requires-python = ">=3.10"
 readme = "README.md"
 authors = [
-    { name = "doc-bricks", email = "lukas@um-bruch.org" }
+    { name = "doc-bricks", email = "kontakt@lukas-geiger-ai.de" }
 ]
 license = "MIT"
 license-files = ["LICENSE"]
