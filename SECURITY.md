@@ -1,5 +1,9 @@
 # Sicherheitsrichtlinie / Security Policy
 
+> **Response times:** This is a small open-source project. All response times named in this repository are goals, not commitments.
+>
+> **Antwortzeiten:** Dies ist ein kleines Open-Source-Projekt. Alle in diesem Repository genannten Antwortzeiten sind Ziele, keine Zusagen.
+
 ## Deutsch
 
 ### Sicherheitsphilosophie & Local-First Invarianten
@@ -15,7 +19,7 @@ Wenn du in CleanMarkdown eine Sicherheitslücke findest:
 
 1. Bitte **kein** öffentliches Issue eröffnen.
 2. Nutze das private Vulnerability Reporting von GitHub: [Security Advisories](https://github.com/doc-bricks/CleanMarkdown/security/advisories/new).
-3. Alternativ per E-Mail an: `security@doc-bricks.org`, `security@open-bricks.org`, `security@ellmos.ai`, `support@lukasgeiger.com` oder `lukas@open-bricks.org`.
+3. Alternativ per E-Mail an: `kontakt@lukas-geiger-ai.de`.
 4. Beschreibe die Lücke mit Reproduktionsschritten, betroffenem Bereich und möglicher Auswirkung.
 
 ### Relevante Bereiche
@@ -48,7 +52,7 @@ If you discover a security issue in CleanMarkdown:
 
 1. Do **not** open a public issue.
 2. Use GitHub's private vulnerability reporting: [Security Advisories](https://github.com/doc-bricks/CleanMarkdown/security/advisories/new).
-3. Alternatively, contact security via email: `security@doc-bricks.org`, `security@open-bricks.org`, `security@ellmos.ai`, `support@lukasgeiger.com` or `lukas@open-bricks.org`.
+3. Alternatively, contact security via email: `kontakt@lukas-geiger-ai.de`.
 4. Include a clear description, reproduction steps, affected area, and potential impact.
 
 ### Relevant Areas
@@ -62,4 +66,4 @@ The most relevant security-related areas in this project are:
 
 ### Response Time & SLA
 
-Critical security reports are acknowledged within 48 hours and addressed with high priority (triage commitment within 5 business days).
+Critical security reports are acknowledged within 48 hours and addressed with high priority (triage goal within 5 business days).
