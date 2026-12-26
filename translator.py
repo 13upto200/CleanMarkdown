@@ -98,6 +98,8 @@ class TranslationSystem:
         """
         if key in self.translations:
             entry = self.translations[key]
+            if not isinstance(entry, dict):
+                return key
             saw_explicit_empty = False
             value = entry.get(self.current_lang)
             if isinstance(value, str):
@@ -113,14 +115,6 @@ class TranslationSystem:
             if saw_explicit_empty:
                 return ""
             return key
-
-        if self._is_german(key):
-            entry = {"de": key}
-            for lang in SUPPORTED_LANGUAGES:
-                if lang != 'de':
-                    entry[lang] = ""
-            self.translations[key] = entry
-            self._save_translations()
 
         return key
 

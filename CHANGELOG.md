@@ -5,6 +5,11 @@ Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ## [Unreleased]
 
+### Bugsweep 2026-12-20
+- Sicherheit & PWA (`web_companion/sw.js`, `web_companion/app.js`): Service-Worker-Cache-Bereinigung beim Aktivieren auf eigene `cleanmarkdown-pwa-*`-Caches begrenzt (`CACHE_NAME = cleanmarkdown-pwa-v1.0.3`, `ASSET_HASH` aktualisiert); Vorschau-Renderer filtert gefährliche URL-Schemata (`javascript:`, `data:`, `vbscript:`, Netzwerk-/UNC-Ziele) in Links und Bildern und gibt ungeschlossene Fenced-Code-Blöcke am Dateiende vollständig aus.
+- Session-v1-Austausch & Format-Cleaner (`web_companion/app.js`, `main.py`): Kanonisches `workspace: read|write`-Mapping nach `EXPORTFORMAT.md`, Dateinamenerhalt bei Punkten im Stammnamen, typfeste Session-Import-Fallbacks sowie Währungs-`$`-Schutz über Wort- und Absatzgrenzen in Web-Companion und Desktop-App.
+- Dokumentordner, CLI-Start & Laufzeit-Resilienz (`main.py`, `translator.py`, `launcher.py`): `save_file()`/`save_file_as()` aktualisiert `_session_asset_dir` sofort für Bildvorschau und relativen Traversal-Schutz; `MainWindow(initial_path)` und `main()` laden `.json`-Sessions direkt und ignorieren Ordnerpfade ohne Fehlerdialog; `TranslationSystem.t()` arbeitet ohne Schreibzugriff im schreibgeschützten Installationsordner; `launcher.supervise()` fängt leere oder kurzzeitig gesperrte `finished`-IPC-Dateien ab.
+
 ### Link-Härtung 2026-11-15
 - Sicherheit: UNC-/SMB-Netzwerkziele (`file://server/...`, `\\server\...`, `//server/...`) werden auch bei Dateien auf der Positivliste und bei Bildlinks (`ImagePreviewDialog`) erst nach Rückfrage geöffnet; `ImagePreviewDialog._load_pixmap` verweigert den Netzzugriff und liefert ein leeres `QPixmap`.
 - Sicherheit: Netzwerkziele mit Doppelpunkt (`\\server\share\bild:stream.png`, `\\server:80\...`, `//./UNC/...`), `file://localhost/<share>/...` (nur Laufwerkspfade bleiben lokal) sowie führende Leerzeichen in `QUrl`-/Relativpfaden werden erkannt; zudem wird nach Symlink-Auflösung im Dokumentordner auch die Ziel-Endung gegen `SAFE_LOCAL_LINK_SUFFIXES` geprüft.

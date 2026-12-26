@@ -207,8 +207,9 @@
     // Remove horizontal rules
     text = text.replace(/(^|\n)\s*([-*_]\s*){3,}\s*(\n|$)/g, '\n');
 
-    // Code blocks: keep inner content
-    text = text.replace(/```[a-zA-Z0-9_-]*\n([\s\S]*?)\n```/g, '$1');
+    // Code blocks (backtick or tilde fences, including empty blocks and info strings): keep inner content
+    text = text.replace(/(^|\n)[ \t]{0,3}(`{3,}(?!`)|~{3,}(?!~))[^\n]*\n[ \t]{0,3}\2[ \t]*(?=\n|$)/g, '$1');
+    text = text.replace(/(^|\n)[ \t]{0,3}(`{3,}(?!`)|~{3,}(?!~))[^\n]*\n([\s\S]*?)\n[ \t]{0,3}\2[ \t]*(?=\n|$)/g, '$1$3');
 
     // Images: ![alt](url) -> alt
     text = text.replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1');
@@ -234,11 +235,18 @@
     // Inline code: `code` -> code
     text = text.replace(/`([^`]+)`/g, '$1');
 
-    // Math blocks & inline math
-    text = text.replace(/\$\$(.+?)\$\$/gs, '$1');
-    text = text.replace(/\\\[(.+?)\\\]/gs, '$1');
-    text = text.replace(/\\\((.+?)\\\)/gs, '$1');
-    text = text.replace(/(?<!\\)\$(?!\$)(.+?)(?<!\\)\$(?!\$)/gs, '$1');
+    // Math blocks & inline math (preserve currency amounts across words and lines)
+    const unwrapMath = (full, inner) => {
+      const trimmed = String(inner).trim();
+      if (!trimmed || /^[0-9][0-9.,\s]*$/.test(trimmed)) {
+        return full;
+      }
+      return inner;
+    };
+    text = text.replace(/\$\$([\s\S]+?)\$\$/g, unwrapMath);
+    text = text.replace(/\\\[([\s\S]+?)\\\]/g, unwrapMath);
+    text = text.replace(/\\\(([\s\S]+?)\\\)/g, unwrapMath);
+    text = text.replace(/(?<!\\)\$(?!\$)(?!\s)([^\n$]*?[^\s$])(?<!\\)\$(?!\$)(?![0-9A-Za-z]|\\[A-Za-z])/g, unwrapMath);
 
     // Footnotes
     text = text.replace(/\[\^[^\]]+\]/g, '');
@@ -248,6 +256,9 @@
     const cleaned = [];
 
     for (let line of lines) {
+      if (/^\s{0,3}(?:`{3,}|~{3,})[^\n]*$/.test(line)) {
+        continue;
+      }
       // Table rows: | col | col | -> col col
       if (/^\s*\|.*\|\s*$/.test(line)) {
         if (/^\s*\|[-:\s|]+\|\s*$/.test(line)) {
@@ -329,6 +340,44 @@
       .replace(/'/g, '&#039;');
   }
 
+  function sanitizePreviewUrl(escapedUrl, allowMailto) {
+    if (typeof escapedUrl !== 'string') return '';
+    const trimmed = escapedUrl.trim();
+    if (!trimmed) return '';
+    if (/["'<>`\u0000-\u001f\u007f]/.test(trimmed)) return '';
+    const compact = trimmed.replace(/[\u0000-\u0020\u007f]+/g, '');
+    if (!compact) return '';
+    if (
+      compact.startsWith('//') ||
+      compact.startsWith('\\\\') ||
+      compact.startsWith('/\\') ||
+      compact.startsWith('\\/') ||
+      /^%5c%5c/i.test(compact)
+    ) {
+      return '';
+    }
+    if (compact.startsWith('#')) {
+      return allowMailto && !/\s/.test(trimmed) ? trimmed : '';
+    }
+    const schemeMatch = compact.match(/^([a-zA-Z][a-zA-Z0-9+.-]*):/);
+    if (schemeMatch) {
+      if (/\s/.test(trimmed)) return '';
+      const scheme = schemeMatch[1].toLowerCase();
+      if (scheme === 'http' || scheme === 'https') {
+        return /^https?:\/\//i.test(compact) ? trimmed : '';
+      }
+      if (allowMailto && scheme === 'mailto') {
+        return /^mailto:/i.test(compact) ? trimmed : '';
+      }
+      return '';
+    }
+    const pathPart = compact.split('#')[0].split('?')[0];
+    if (pathPart.includes(':')) {
+      return '';
+    }
+    return trimmed;
+  }
+
   function renderMarkdown(md) {
     if (!md || !md.trim()) {
       return '<p class="text-muted"><em>' + escapeHtml(t('placeholder_editor')) + '</em></p>';
@@ -368,26 +417,95 @@
 
     function parseInline(str) {
       let s = escapeHtml(str);
-      // Math inline
-      s = s.replace(/\$(.+?)\$/g, '<code class="math">$1</code>');
-      // Images: ![alt](url) -> Figure with caption
-      s = s.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, (match, alt, src) => {
-        return `<figure><img src="${src}" alt="${alt}"><figcaption>${alt}</figcaption></figure>`;
+      let tokenPrefix = '@@CMTOKEN';
+      while (s.includes(tokenPrefix)) {
+        tokenPrefix += 'X';
+      }
+      const htmlTokens = [];
+      const plainTokens = [];
+      const rawTokens = [];
+
+      function stash(htmlFragment, plainFragment, rawFragment) {
+        const key = `${tokenPrefix}${htmlTokens.length}@@`;
+        htmlTokens.push(htmlFragment);
+        plainTokens.push(plainFragment);
+        rawTokens.push(rawFragment);
+        return key;
+      }
+
+      function restore(input, table) {
+        let outStr = input;
+        for (let idx = table.length - 1; idx >= 0; idx--) {
+          outStr = outStr.split(`${tokenPrefix}${idx}@@`).join(table[idx]);
+        }
+        return outStr;
+      }
+
+      function formatSpanText(fragment) {
+        let span = fragment.replace(
+          /(?<!\\)\$(?!\$)(?!\s)([^\n$]*?[^\s$])(?<!\\)\$(?!\$)(?![0-9A-Za-z]|\\[A-Za-z])/g,
+          (full, inner) => {
+            const rawInner = restore(inner, rawTokens);
+            const trimmed = String(rawInner).trim();
+            if (!trimmed || /^[0-9][0-9.,\s]*$/.test(trimmed)) {
+              return full;
+            }
+            return stash(`<code class="math">${rawInner}</code>`, rawInner, full);
+          }
+        );
+        // Bold + Italic: ***text***
+        span = span.replace(/\*\*\*(.+?)\*\*\*/g, '<strong><em>$1</em></strong>');
+        // Bold: **text**
+        span = span.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+        // Italic: *text* or _text_
+        span = span.replace(/\*([^*]+)\*/g, '<em>$1</em>');
+        span = span.replace(/(^|[^A-Za-z0-9])_([^_]+)_(?![A-Za-z0-9])/g, '$1<em>$2</em>');
+        // Strikethrough: ~~text~~
+        span = span.replace(/~~(.+?)~~/g, '<del>$1</del>');
+        return span;
+      }
+
+      // 1. Protect inline code spans first so URLs, math, and emphasis never mutate code
+      s = s.replace(/`([^`]+)`/g, (full, code) => stash(`<code>${code}</code>`, code, full));
+
+      // 2. Images: ![alt](url) -> Figure with caption (URL & alt attribute use raw/plain escaped text only)
+      s = s.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, (full, alt, src) => {
+        const rawSrc = restore(src, rawTokens);
+        const safeSrc = sanitizePreviewUrl(rawSrc, false);
+        const captionHtml = formatSpanText(alt);
+        const plainAlt = restore(alt, plainTokens);
+        if (!safeSrc) {
+          return stash(`<figure><figcaption>${captionHtml}</figcaption></figure>`, plainAlt, full);
+        }
+        return stash(
+          `<figure><img src="${safeSrc}" alt="${plainAlt}"><figcaption>${captionHtml}</figcaption></figure>`,
+          plainAlt,
+          full
+        );
       });
-      // Links: [text](url)
-      s = s.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
-      // Bold + Italic: ***text***
-      s = s.replace(/\*\*\*(.+?)\*\*\*/g, '<strong><em>$1</em></strong>');
-      // Bold: **text**
-      s = s.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
-      // Italic: *text* or _text_
-      s = s.replace(/\*([^*]+)\*/g, '<em>$1</em>');
-      s = s.replace(/_([^_]+)_/g, '<em>$1</em>');
-      // Strikethrough: ~~text~~
-      s = s.replace(/~~(.+?)~~/g, '<del>$1</del>');
-      // Inline Code: `code`
-      s = s.replace(/`([^`]+)`/g, '<code>$1</code>');
-      return s;
+
+      // 3. Links: [text](url) -> Anchor (URL uses raw escaped text only; label gets span formatting)
+      s = s.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (full, label, href) => {
+        const rawHref = restore(href, rawTokens);
+        const safeHref = sanitizePreviewUrl(rawHref, true);
+        const labelHtml = formatSpanText(label);
+        const plainLabel = restore(label, plainTokens);
+        if (!safeHref) {
+          return stash(`<span class="blocked-link">${labelHtml}</span>`, plainLabel, full);
+        }
+        if (safeHref.startsWith('#')) {
+          return stash(`<a href="${safeHref}">${labelHtml}</a>`, plainLabel, full);
+        }
+        return stash(
+          `<a href="${safeHref}" target="_blank" rel="noopener noreferrer">${labelHtml}</a>`,
+          plainLabel,
+          full
+        );
+      });
+
+      // 4. Format remaining inline math & typography, then restore stashed HTML fragments
+      s = formatSpanText(s);
+      return restore(s, htmlTokens);
     }
 
     for (let i = 0; i < lines.length; i++) {
@@ -512,6 +630,11 @@
       out.push(`<p>${parseInline(line)}</p>`);
     }
 
+    if (inCodeBlock) {
+      inCodeBlock = false;
+      const codeContent = escapeHtml(codeBlockLines.join('\n'));
+      out.push(`<pre><code class="language-${escapeHtml(codeBlockLang)}">${codeContent}</code></pre>`);
+    }
     flushList();
     flushTable();
 
@@ -545,8 +668,20 @@
   // -------------------------------------------------------------
   // Theme Switching
   // -------------------------------------------------------------
+  function normalizeSessionTheme(theme, fallback) {
+    if (theme === 'night' || theme === 'dark') return 'night';
+    if (theme === 'paper' || theme === 'bright') return 'paper';
+    return fallback;
+  }
+
+  function normalizeSessionMode(mode, fallback) {
+    if (mode === 'view' || mode === 'read') return 'view';
+    if (mode === 'editor' || mode === 'write' || mode === 'split') return 'editor';
+    return fallback;
+  }
+
   function setTheme(theme) {
-    currentTheme = theme === 'night' ? 'night' : 'paper';
+    currentTheme = normalizeSessionTheme(theme, currentTheme === 'night' ? 'night' : 'paper');
     elTheme.setAttribute('data-theme', currentTheme);
     localStorage.setItem('cm_theme', currentTheme);
   }
@@ -594,15 +729,22 @@
   // -------------------------------------------------------------
   // Session Exchange Format v1 (cleanmarkdown-session-v1.json)
   // -------------------------------------------------------------
+  function toSessionFileName(rawName) {
+    const leaf = String(rawName || '').trim().split(/[\\/]/).pop() || 'notiz.md';
+    const stem = leaf.replace(/\.(?:md|markdown|txt)$/i, '') || 'notiz';
+    return `${stem}.${SESSION_VERSION}.json`;
+  }
+
   function exportSession() {
-    const fileName = fileNameInput.value.trim() || 'notiz.md';
+    const fileName = (fileNameInput.value.trim().split(/[\\/]/).pop()) || 'notiz.md';
+    const workspace = currentMode === 'view' ? 'read' : 'write';
     const payload = {
       version: SESSION_VERSION,
       appVersion: APP_VERSION,
       fileName: fileName,
       markdown: editorInput.value,
       theme: currentTheme,
-      workspace: currentMode,
+      workspace: workspace,
       updatedAt: new Date().toISOString().replace(/\.\d{3}Z$/, ''),
       settings: {
         language: currentLang,
@@ -620,41 +762,50 @@
     };
 
     const jsonStr = JSON.stringify(payload, null, 2);
-    const sessionName = fileName.replace(/\.[^/.]+$/, '') + `.${SESSION_VERSION}.json`;
+    const sessionName = toSessionFileName(fileName);
     downloadFile(sessionName, jsonStr, 'application/json');
     showNotice(t('notice_exported'));
   }
 
   function importSessionData(data) {
-    if (!data || typeof data !== 'object' || data.version !== SESSION_VERSION || typeof data.markdown !== 'string') {
+    if (
+      !data ||
+      typeof data !== 'object' ||
+      Array.isArray(data) ||
+      data.version !== SESSION_VERSION ||
+      typeof data.markdown !== 'string'
+    ) {
       alert(t('error_invalid_session'));
       return false;
     }
 
     editorInput.value = data.markdown;
-    if (data.fileName) {
-      fileNameInput.value = data.fileName;
-      currentFileName = data.fileName;
+    if (typeof data.fileName === 'string' && data.fileName.trim()) {
+      const safeName = data.fileName.trim().split(/[\\/]/).pop();
+      if (safeName) {
+        fileNameInput.value = safeName;
+        currentFileName = safeName;
+      }
     }
 
-    // Apply theme
-    if (data.theme) {
-      setTheme(data.theme);
+    const settings = (data.settings && typeof data.settings === 'object' && !Array.isArray(data.settings))
+      ? data.settings
+      : null;
+
+    if (settings && typeof settings.language === 'string' && I18N[settings.language]) {
+      applyLanguage(settings.language);
     }
 
-    // Apply settings if present
-    if (data.settings && typeof data.settings === 'object') {
-      if (data.settings.language && I18N[data.settings.language]) {
-        applyLanguage(data.settings.language);
-      }
-      if (data.settings.theme) {
-        setTheme(data.settings.theme);
-      }
-      if (data.settings.defaultMode) {
-        setMode(data.settings.defaultMode === 'view' ? 'view' : 'editor');
-      }
-    } else if (data.workspace) {
-      setMode(data.workspace === 'view' || data.workspace === 'read' ? 'view' : 'editor');
+    const nextTheme = normalizeSessionTheme(settings && settings.theme, null)
+      || normalizeSessionTheme(data.theme, null);
+    if (nextTheme) {
+      setTheme(nextTheme);
+    }
+
+    const nextMode = normalizeSessionMode(settings && settings.defaultMode, null)
+      || normalizeSessionMode(data.workspace, null);
+    if (nextMode) {
+      setMode(nextMode);
     }
 
     updateStats();

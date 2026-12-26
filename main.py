@@ -949,11 +949,14 @@ class MainWindow(QMainWindow):
 
         self.resize(self.settings.window_width, self.settings.window_height)
 
-        if initial_path and initial_path.exists():
-            self.load_file(initial_path)
+        self.tabs.setCurrentIndex(0 if self.settings.default_mode == "view" else 1)
+        if initial_path and initial_path.is_file():
+            if initial_path.suffix.lower() == ".json":
+                self.load_session_file(initial_path)
+            else:
+                self.load_file(initial_path)
         else:
             self._render_preview()
-            self.tabs.setCurrentIndex(0 if self.settings.default_mode == "view" else 1)
         self._on_tab_changed(self.tabs.currentIndex())
 
     def t(self, key: str) -> str:
@@ -1388,17 +1391,18 @@ class MainWindow(QMainWindow):
         path_obj = Path(url.toLocalFile() if url.isLocalFile() else url.path())
         suffix = path_obj.suffix.lower()
         is_network = _is_network_target(url)
+        asset_dir = self.current_file.parent if self.current_file else self._session_asset_dir
         if suffix in {".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp", ".svg", ".ico"}:
             if is_network and not self._confirm_open_link(url):
                 return
-            dialog = ImagePreviewDialog(url_str, self.t, base_dir=self._session_asset_dir, parent=self)
+            dialog = ImagePreviewDialog(url_str, self.t, base_dir=asset_dir, parent=self)
             dialog.exec()
             return
         if scheme in ("", "file"):
             if is_network:
                 safe = False
-            elif self._session_asset_dir is not None:
-                base_dir = self._session_asset_dir.resolve()
+            elif asset_dir is not None:
+                base_dir = asset_dir.resolve()
                 if url.isLocalFile():
                     target_path = Path(url.toLocalFile()).resolve()
                     safe = (
@@ -1533,7 +1537,11 @@ class MainWindow(QMainWindow):
                 return match.group(0)
             return f'<span class="math-inline">{html.escape(cleaned)}</span>'
 
-        masked_text = re.sub(r"(?<!\\)\$(?!\$)(.+?)(?<!\\)\$(?!\$)", render_inline, masked_text)
+        masked_text = re.sub(
+            r"(?<!\\)\$(?!\$)(?!\s)([^\n$]*?[^\s$])(?<!\\)\$(?!\$)(?![0-9A-Za-z]|\\[A-Za-z])",
+            render_inline,
+            masked_text,
+        )
         masked_text = re.sub(r"\\\((.+?)\\\)", render_inline, masked_text)
         return self._restore_protected_regions(masked_text, protected)
 
@@ -1840,6 +1848,7 @@ class MainWindow(QMainWindow):
                 # stapelte sonst alle paar Sekunden ein weiteres Fehlerfenster.
                 self.statusBar().showMessage(self.t("cannot_save"), 5000)
             return False
+        self._session_asset_dir = self.current_file.parent
         self.session_display_name = self.current_file.name
         self.is_modified = False
         self._update_window_title()
@@ -2223,7 +2232,7 @@ class MainWindow(QMainWindow):
             re.compile(r"\$\$(.+?)\$\$", re.DOTALL),
             re.compile(r"\\\[(.+?)\\\]", re.DOTALL),
             re.compile(r"\\\((.+?)\\\)", re.DOTALL),
-            re.compile(r"(?<!\\)\$(?!\$)(.+?)(?<!\\)\$(?!\$)", re.DOTALL),
+            re.compile(r"(?<!\\)\$(?!\$)(?!\s)([^\n$]*?[^\s$])(?<!\\)\$(?!\$)(?![0-9A-Za-z]|\\[A-Za-z])"),
         ]
 
         for _ in range(3):
@@ -2695,7 +2704,7 @@ def main() -> int:
         if arg.startswith("--"):
             continue
         path = Path(arg)
-        if path.exists():
+        if path.is_file():
             initial_path = path
             break
 
